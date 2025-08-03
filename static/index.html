@@ -12,7 +12,9 @@
             --accent: #fffbe6;
             --danger: #e74c3c;
             --success: #27ae60;
-            --radius: 8px;
+            --radius: 12px;
+            --shadow: 0 4px 24px rgba(0,0,0,0.08);
+            --transition: 0.25s cubic-bezier(.4,2,.6,1);
         }
         body {
             font-family: 'Segoe UI', Arial, sans-serif;
@@ -21,25 +23,53 @@
             padding: 0;
         }
         header {
-            background: var(--primary);
+            background: linear-gradient(90deg, var(--primary) 60%, #1a4e9b 100%);
             color: #fff;
-            padding: 24px 0 16px 0;
+            padding: 32px 0 18px 0;
             text-align: center;
             box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            letter-spacing: 0.5px;
+            position: relative;
+            z-index: 2;
+        }
+        header h1 {
+            font-size: 2.2em;
+            margin: 0 0 8px 0;
+            letter-spacing: 1px;
+            animation: fadeInDown 1s;
+        }
+        @keyframes fadeInDown {
+            from { opacity: 0; transform: translateY(-30px);}
+            to { opacity: 1; transform: translateY(0);}
         }
         main {
-            max-width: 700px;
-            margin: 32px auto;
+            max-width: 760px;
+            margin: 36px auto;
             background: #fff;
             border-radius: var(--radius);
-            box-shadow: 0 4px 24px rgba(0,0,0,0.07);
-            padding: 32px 24px 24px 24px;
+            box-shadow: var(--shadow);
+            padding: 36px 28px 28px 28px;
+            position: relative;
+            animation: fadeInUp 1s;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px);}
+            to { opacity: 1; transform: translateY(0);}
         }
         #uploadform {
             display: flex;
             gap: 10px;
             align-items: center;
             margin-bottom: 18px;
+            border: 2px dashed var(--primary);
+            border-radius: var(--radius);
+            padding: 12px;
+            background: #f7faff;
+            transition: border-color var(--transition);
+        }
+        #uploadform.dragover {
+            border-color: var(--success);
+            background: #eafbe7;
         }
         #fileinput {
             flex: 1;
@@ -55,55 +85,90 @@
         #filelist li {
             background: var(--accent);
             border-radius: var(--radius);
-            padding: 4px 12px;
+            padding: 6px 16px;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background var(--transition), color var(--transition), transform var(--transition);
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
         }
-        #filelist li.active {
+        #filelist li:hover, #filelist li.active {
             background: var(--primary);
             color: #fff;
             font-weight: bold;
+            transform: scale(1.07);
         }
         #status {
             margin-bottom: 12px;
-            font-size: 0.98em;
+            font-size: 1em;
             color: var(--success);
+            min-height: 1.2em;
+            transition: color var(--transition);
         }
         #status.error {
             color: var(--danger);
         }
         #chatbox {
             width: 100%;
-            height: 260px;
+            height: 270px;
             border: 1px solid #e0e0e0;
             background: #fafbfc;
             overflow-y: auto;
-            padding: 12px;
+            padding: 14px;
             border-radius: var(--radius);
             margin-bottom: 12px;
-            font-size: 1.05em;
+            font-size: 1.08em;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+            transition: box-shadow var(--transition);
         }
         .chat-msg {
-            margin-bottom: 10px;
+            margin-bottom: 13px;
             display: flex;
             align-items: flex-start;
+            opacity: 0;
+            animation: chatFadeIn 0.5s forwards;
+        }
+        @keyframes chatFadeIn {
+            to { opacity: 1; }
         }
         .chat-msg.user .bubble {
-            background: var(--primary);
+            background: linear-gradient(90deg, var(--primary) 80%, #1a4e9b 100%);
             color: #fff;
             margin-left: auto;
+            box-shadow: 0 2px 8px rgba(45,108,223,0.08);
+            animation: bounceInRight 0.5s;
         }
-        .chat-msg.bot .bubble {
+        .chat-msg.bot .bubble, .chat-msg.system .bubble {
             background: #e9f0fb;
             color: #222;
             margin-right: auto;
+            box-shadow: 0 2px 8px rgba(45,108,223,0.04);
+            animation: bounceInLeft 0.5s;
+        }
+        .chat-msg.system .bubble {
+            background: #fffbe6;
+            color: #7a6a00;
+        }
+        @keyframes bounceInRight {
+            from { transform: translateX(60px) scale(0.9);}
+            to { transform: translateX(0) scale(1);}
+        }
+        @keyframes bounceInLeft {
+            from { transform: translateX(-60px) scale(0.9);}
+            to { transform: translateX(0) scale(1);}
         }
         .bubble {
-            padding: 10px 16px;
-            border-radius: 18px;
+            padding: 12px 18px;
+            border-radius: 22px;
             max-width: 80%;
             word-break: break-word;
             box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            font-size: 1.04em;
+            position: relative;
+        }
+        .bubble small {
+            display: block;
+            margin-top: 6px;
+            color: #888;
+            font-size: 0.93em;
         }
         #chat-controls {
             display: flex;
@@ -112,39 +177,81 @@
         }
         #userinput {
             flex: 1;
-            padding: 10px;
+            padding: 12px;
             border-radius: var(--radius);
             border: 1px solid #ccc;
             font-size: 1em;
+            transition: border-color var(--transition);
+        }
+        #userinput:focus {
+            border-color: var(--primary);
+            outline: none;
         }
         #sendbtn {
-            padding: 10px 22px;
+            padding: 12px 28px;
             border-radius: var(--radius);
             border: none;
             background: var(--primary);
             color: #fff;
             font-weight: bold;
             cursor: pointer;
-            transition: background 0.2s;
+            transition: background var(--transition), transform var(--transition);
         }
         #sendbtn:active {
             background: #1a4e9b;
+            transform: scale(0.97);
         }
-        #summary, #mindmap {
+        #summary, #mindmap, #logpanel, #globalsearchresults {
             margin-top: 18px;
             background: #f8fafd;
             border-radius: var(--radius);
             padding: 14px;
             font-size: 0.98em;
             box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+            transition: box-shadow var(--transition);
         }
         #mindmap {
             overflow-x: auto;
             font-family: 'Consolas', monospace;
             white-space: pre;
         }
+        #logpanel {
+            max-height: 120px;
+            overflow-y: auto;
+            font-size: 0.95em;
+            background: #f6f6f6;
+            border: 1px solid #e0e0e0;
+        }
+        #globalsearch {
+            margin-top: 18px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        #globalsearch input {
+            padding: 8px;
+            border-radius: var(--radius);
+            border: 1px solid #bbb;
+            font-size: 1em;
+            width: 70%;
+        }
+        #globalsearch button {
+            padding: 8px 18px;
+            border-radius: var(--radius);
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            margin-left: 8px;
+            transition: background var(--transition);
+        }
+        #globalsearch button:active {
+            background: #1a4e9b;
+        }
         @media (max-width: 800px) {
             main { padding: 16px 4vw; }
+            #chatbox { height: 180px; }
         }
     </style>
 </head>
@@ -167,6 +274,14 @@
         </div>
         <div id="summary"></div>
         <div id="mindmap"></div>
+        <div id="logpanel"></div>
+        <div id="globalsearch">
+            <div style="display:flex;align-items:center;">
+                <input type="text" id="globalsearchinput" placeholder="Global search across all documents...">
+                <button id="globalsearchbtn">Search All</button>
+            </div>
+            <div id="globalsearchresults"></div>
+        </div>
     </main>
     <script>
         // --- State ---
@@ -177,18 +292,19 @@
         let status = document.getElementById('status');
         let summaryDiv = document.getElementById('summary');
         let mindmapDiv = document.getElementById('mindmap');
+        let logpanel = document.getElementById('logpanel');
 
         // --- Helpers ---
         function setStatus(msg, error=false) {
             status.textContent = msg;
             status.className = error ? "error" : "";
         }
-        function addChat(text, sender="bot") {
+        function addChat(text, sender="bot", reference=null) {
             let msgDiv = document.createElement('div');
             msgDiv.className = "chat-msg " + sender;
             let bubble = document.createElement('div');
             bubble.className = "bubble";
-            bubble.innerHTML = text;
+            bubble.innerHTML = text + (reference ? `<br><small>Source: <a href="${reference}" target="_blank">${reference}</a></small>` : "");
             msgDiv.appendChild(bubble);
             chatbox.appendChild(msgDiv);
             chatbox.scrollTop = chatbox.scrollHeight;
@@ -213,6 +329,7 @@
             setStatus("Selected file: " + f);
             fetchSummary();
             fetchMindmap();
+            fetchLogs();
         }
         function fetchSummary() {
             summaryDiv.textContent = "Loading summary...";
@@ -249,9 +366,34 @@
         function saveFiles() {
             localStorage.setItem("uploadedFiles", JSON.stringify(files));
         }
+        function fetchLogs() {
+            fetch('/logs').then(r=>r.json()).then(data=>{
+                logpanel.innerHTML = data.map(
+                    l => `<div>[${l.timestamp}] <b>${l.event}</b>: ${l.message}</div>`
+                ).join('');
+            });
+        }
 
-        // --- Upload Handler ---
-        document.getElementById('uploadform').onsubmit = async function(e) {
+        // --- Upload Handler with Drag & Drop ---
+        const uploadForm = document.getElementById('uploadform');
+        uploadForm.addEventListener('dragover', function(e) {
+            e.preventDefault();
+            uploadForm.classList.add('dragover');
+        });
+        uploadForm.addEventListener('dragleave', function(e) {
+            e.preventDefault();
+            uploadForm.classList.remove('dragover');
+        });
+        uploadForm.addEventListener('drop', async function(e) {
+            e.preventDefault();
+            uploadForm.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) {
+                document.getElementById('fileinput').files = e.dataTransfer.files;
+                uploadForm.dispatchEvent(new Event('submit'));
+            }
+        });
+        uploadForm.onsubmit = async function(e) {
             e.preventDefault();
             const file = document.getElementById('fileinput').files[0];
             if (!file) return setStatus("Please select a file to upload.", true);
@@ -284,12 +426,13 @@
                 const resp = await fetch(`/chat?file=${encodeURIComponent(currentFile)}&prompt=${encodeURIComponent(q)}`);
                 const data = await resp.json();
                 if (data.answer) {
-                    addChat(data.answer, 'bot');
+                    addChat(data.answer, 'bot', data.reference || null);
                     setStatus("Answered.");
                 } else {
                     addChat("No answer found.", "bot");
                     setStatus("No answer found.", true);
                 }
+                fetchLogs();
             } catch (err) {
                 addChat("Error: " + err.message, "bot");
                 setStatus("Error: " + err.message, true);
@@ -304,9 +447,25 @@
             }
         });
 
+        // --- Global Search ---
+        document.getElementById('globalsearchbtn').onclick = async function() {
+            let q = document.getElementById('globalsearchinput').value.trim();
+            if (!q) return;
+            let resp = await fetch(`/global_search?q=${encodeURIComponent(q)}`);
+            let data = await resp.json();
+            let out = "";
+            for (let file in data) {
+                out += `<b>${file}</b>:<ul>`;
+                for (let n of data[file]) out += `<li>${n.text}</li>`;
+                out += "</ul>";
+            }
+            document.getElementById('globalsearchresults').innerHTML = out || "No results.";
+        };
+
         // --- Init ---
         loadFiles();
         if (files.length > 0) selectFile(files[0]);
+        fetchLogs();
     </script>
 </body>
 </html>
