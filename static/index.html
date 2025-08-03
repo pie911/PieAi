@@ -1,0 +1,312 @@
+<!-- static/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Universal AI Document Q&A</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+        :root {
+            --primary: #2d6cdf;
+            --secondary: #f4f4f4;
+            --accent: #fffbe6;
+            --danger: #e74c3c;
+            --success: #27ae60;
+            --radius: 8px;
+        }
+        body {
+            font-family: 'Segoe UI', Arial, sans-serif;
+            background: var(--secondary);
+            margin: 0;
+            padding: 0;
+        }
+        header {
+            background: var(--primary);
+            color: #fff;
+            padding: 24px 0 16px 0;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+        main {
+            max-width: 700px;
+            margin: 32px auto;
+            background: #fff;
+            border-radius: var(--radius);
+            box-shadow: 0 4px 24px rgba(0,0,0,0.07);
+            padding: 32px 24px 24px 24px;
+        }
+        #uploadform {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+            margin-bottom: 18px;
+        }
+        #fileinput {
+            flex: 1;
+        }
+        #filelist {
+            margin: 0 0 18px 0;
+            padding: 0;
+            list-style: none;
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        #filelist li {
+            background: var(--accent);
+            border-radius: var(--radius);
+            padding: 4px 12px;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #filelist li.active {
+            background: var(--primary);
+            color: #fff;
+            font-weight: bold;
+        }
+        #status {
+            margin-bottom: 12px;
+            font-size: 0.98em;
+            color: var(--success);
+        }
+        #status.error {
+            color: var(--danger);
+        }
+        #chatbox {
+            width: 100%;
+            height: 260px;
+            border: 1px solid #e0e0e0;
+            background: #fafbfc;
+            overflow-y: auto;
+            padding: 12px;
+            border-radius: var(--radius);
+            margin-bottom: 12px;
+            font-size: 1.05em;
+        }
+        .chat-msg {
+            margin-bottom: 10px;
+            display: flex;
+            align-items: flex-start;
+        }
+        .chat-msg.user .bubble {
+            background: var(--primary);
+            color: #fff;
+            margin-left: auto;
+        }
+        .chat-msg.bot .bubble {
+            background: #e9f0fb;
+            color: #222;
+            margin-right: auto;
+        }
+        .bubble {
+            padding: 10px 16px;
+            border-radius: 18px;
+            max-width: 80%;
+            word-break: break-word;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        }
+        #chat-controls {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 18px;
+        }
+        #userinput {
+            flex: 1;
+            padding: 10px;
+            border-radius: var(--radius);
+            border: 1px solid #ccc;
+            font-size: 1em;
+        }
+        #sendbtn {
+            padding: 10px 22px;
+            border-radius: var(--radius);
+            border: none;
+            background: var(--primary);
+            color: #fff;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        #sendbtn:active {
+            background: #1a4e9b;
+        }
+        #summary, #mindmap {
+            margin-top: 18px;
+            background: #f8fafd;
+            border-radius: var(--radius);
+            padding: 14px;
+            font-size: 0.98em;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.03);
+        }
+        #mindmap {
+            overflow-x: auto;
+            font-family: 'Consolas', monospace;
+            white-space: pre;
+        }
+        @media (max-width: 800px) {
+            main { padding: 16px 4vw; }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <h1>Universal AI Document Q&A</h1>
+        <div style="font-size:1.1em;opacity:0.85;">Upload, chat, visualize, and explore any document with AI</div>
+    </header>
+    <main>
+        <form id="uploadform">
+            <input type="file" id="fileinput" accept=".pdf,.docx,.epub">
+            <button type="submit">Upload</button>
+        </form>
+        <ul id="filelist"></ul>
+        <div id="status"></div>
+        <div id="chatbox"></div>
+        <div id="chat-controls">
+            <input type="text" id="userinput" placeholder="Ask a question or type a command...">
+            <button id="sendbtn">Send</button>
+        </div>
+        <div id="summary"></div>
+        <div id="mindmap"></div>
+    </main>
+    <script>
+        // --- State ---
+        let files = [];
+        let currentFile = "";
+        let chatbox = document.getElementById('chatbox');
+        let filelist = document.getElementById('filelist');
+        let status = document.getElementById('status');
+        let summaryDiv = document.getElementById('summary');
+        let mindmapDiv = document.getElementById('mindmap');
+
+        // --- Helpers ---
+        function setStatus(msg, error=false) {
+            status.textContent = msg;
+            status.className = error ? "error" : "";
+        }
+        function addChat(text, sender="bot") {
+            let msgDiv = document.createElement('div');
+            msgDiv.className = "chat-msg " + sender;
+            let bubble = document.createElement('div');
+            bubble.className = "bubble";
+            bubble.innerHTML = text;
+            msgDiv.appendChild(bubble);
+            chatbox.appendChild(msgDiv);
+            chatbox.scrollTop = chatbox.scrollHeight;
+        }
+        function clearChat() {
+            chatbox.innerHTML = "";
+        }
+        function renderFileList() {
+            filelist.innerHTML = "";
+            files.forEach(f => {
+                let li = document.createElement('li');
+                li.textContent = f;
+                if (f === currentFile) li.classList.add('active');
+                li.onclick = () => { selectFile(f); };
+                filelist.appendChild(li);
+            });
+        }
+        function selectFile(f) {
+            currentFile = f;
+            renderFileList();
+            clearChat();
+            setStatus("Selected file: " + f);
+            fetchSummary();
+            fetchMindmap();
+        }
+        function fetchSummary() {
+            summaryDiv.textContent = "Loading summary...";
+            fetch(`/summary?file=${encodeURIComponent(currentFile)}`)
+                .then(r => r.json())
+                .then(data => {
+                    summaryDiv.innerHTML = "<b>Summary:</b><br>" + Object.entries(data).map(([k,v]) => `${k}: <b>${v}</b>`).join(" | ");
+                })
+                .catch(() => { summaryDiv.textContent = "Summary unavailable."; });
+        }
+        function fetchMindmap() {
+            mindmapDiv.textContent = "Loading mindmap...";
+            fetch(`/mindmap?file=${encodeURIComponent(currentFile)}`)
+                .then(r => r.json())
+                .then(data => {
+                    mindmapDiv.innerHTML = "<b>Mindmap:</b><br><pre>" + renderMindmap(data, 0) + "</pre>";
+                })
+                .catch(() => { mindmapDiv.textContent = "Mindmap unavailable."; });
+        }
+        function renderMindmap(node, depth) {
+            let pad = "  ".repeat(depth);
+            let out = pad + (node.type ? `[${node.type}] ` : "") + node.text + "\n";
+            if (node.children) {
+                for (let c of node.children) out += renderMindmap(c, depth+1);
+            }
+            return out;
+        }
+        function loadFiles() {
+            // Try to load from localStorage
+            let saved = localStorage.getItem("uploadedFiles");
+            if (saved) files = JSON.parse(saved);
+            renderFileList();
+        }
+        function saveFiles() {
+            localStorage.setItem("uploadedFiles", JSON.stringify(files));
+        }
+
+        // --- Upload Handler ---
+        document.getElementById('uploadform').onsubmit = async function(e) {
+            e.preventDefault();
+            const file = document.getElementById('fileinput').files[0];
+            if (!file) return setStatus("Please select a file to upload.", true);
+            setStatus("Uploading...");
+            const formData = new FormData();
+            formData.append("file", file);
+            try {
+                const resp = await fetch("/upload", {method: "POST", body: formData});
+                if (!resp.ok) throw new Error("Upload failed");
+                const data = await resp.json();
+                files = Array.from(new Set([file.name, ...files]));
+                saveFiles();
+                renderFileList();
+                selectFile(file.name);
+                setStatus("File uploaded: " + file.name);
+                addChat("File uploaded: <b>" + file.name + "</b><br>Summary: " + JSON.stringify(data.summary), "system");
+            } catch (err) {
+                setStatus("Upload failed: " + err.message, true);
+            }
+        };
+
+        // --- Chat Handler ---
+        document.getElementById('sendbtn').onclick = async function() {
+            const q = document.getElementById('userinput').value.trim();
+            if (!q || !currentFile) return;
+            addChat(q, 'user');
+            setStatus("Thinking...");
+            document.getElementById('userinput').value = '';
+            try {
+                const resp = await fetch(`/chat?file=${encodeURIComponent(currentFile)}&prompt=${encodeURIComponent(q)}`);
+                const data = await resp.json();
+                if (data.answer) {
+                    addChat(data.answer, 'bot');
+                    setStatus("Answered.");
+                } else {
+                    addChat("No answer found.", "bot");
+                    setStatus("No answer found.", true);
+                }
+            } catch (err) {
+                addChat("Error: " + err.message, "bot");
+                setStatus("Error: " + err.message, true);
+            }
+        };
+
+        // --- Keyboard Enter for Chat ---
+        document.getElementById('userinput').addEventListener('keydown', function(e) {
+            if (e.key === "Enter") {
+                e.preventDefault();
+                document.getElementById('sendbtn').click();
+            }
+        });
+
+        // --- Init ---
+        loadFiles();
+        if (files.length > 0) selectFile(files[0]);
+    </script>
+</body>
+</html>
