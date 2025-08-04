@@ -42,19 +42,33 @@
             from { opacity: 0; transform: translateY(-30px);}
             to { opacity: 1; transform: translateY(0);}
         }
-        main {
-            max-width: 760px;
+        .container {
+            display: flex;
+            max-width: 1200px;
             margin: 36px auto;
+            gap: 32px;
+            align-items: flex-start;
+            padding: 0 2vw;
+        }
+        .left-panel, .right-panel {
             background: #fff;
             border-radius: var(--radius);
             box-shadow: var(--shadow);
-            padding: 36px 28px 28px 28px;
-            position: relative;
-            animation: fadeInUp 1s;
+            padding: 28px 24px 24px 24px;
+            min-height: 600px;
         }
-        @keyframes fadeInUp {
-            from { opacity: 0; transform: translateY(40px);}
-            to { opacity: 1; transform: translateY(0);}
+        .left-panel {
+            flex: 2;
+            display: flex;
+            flex-direction: column;
+            min-width: 340px;
+        }
+        .right-panel {
+            flex: 1.2;
+            min-width: 320px;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
         }
         #uploadform {
             display: flex;
@@ -74,27 +88,27 @@
         #fileinput {
             flex: 1;
         }
-        #filelist {
-            margin: 0 0 18px 0;
-            padding: 0;
-            list-style: none;
-            display: flex;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        #filelist li {
-            background: var(--accent);
+        #filetable {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 10px;
+            background: #f8fafd;
             border-radius: var(--radius);
-            padding: 6px 16px;
-            cursor: pointer;
-            transition: background var(--transition), color var(--transition), transform var(--transition);
-            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+            overflow: hidden;
+            font-size: 0.98em;
         }
-        #filelist li:hover, #filelist li.active {
-            background: var(--primary);
-            color: #fff;
+        #filetable th, #filetable td {
+            padding: 8px 10px;
+            border-bottom: 1px solid #e0e0e0;
+            text-align: left;
+        }
+        #filetable th {
+            background: #e9f0fb;
+            color: #2d6cdf;
+        }
+        #filetable tr.selected {
+            background: #dbeafe;
             font-weight: bold;
-            transform: scale(1.07);
         }
         #status {
             margin-bottom: 12px;
@@ -107,8 +121,9 @@
             color: var(--danger);
         }
         #chatbox {
+            flex: 1;
             width: 100%;
-            height: 270px;
+            min-height: 320px;
             border: 1px solid #e0e0e0;
             background: #fafbfc;
             overflow-y: auto;
@@ -118,6 +133,8 @@
             font-size: 1.08em;
             box-shadow: 0 1px 4px rgba(0,0,0,0.03);
             transition: box-shadow var(--transition);
+            display: flex;
+            flex-direction: column;
         }
         .chat-msg {
             margin-bottom: 13px;
@@ -201,19 +218,14 @@
             background: #1a4e9b;
             transform: scale(0.97);
         }
-        #summary, #mindmap, #logpanel, #globalsearchresults {
-            margin-top: 18px;
+        #summary, #logpanel, #globalsearchresults {
+            margin-top: 8px;
             background: #f8fafd;
             border-radius: var(--radius);
-            padding: 14px;
+            padding: 10px;
             font-size: 0.98em;
             box-shadow: 0 1px 4px rgba(0,0,0,0.03);
             transition: box-shadow var(--transition);
-        }
-        #mindmap {
-            overflow-x: auto;
-            font-family: 'Consolas', monospace;
-            white-space: pre;
         }
         #logpanel {
             max-height: 120px;
@@ -223,7 +235,7 @@
             border: 1px solid #e0e0e0;
         }
         #globalsearch {
-            margin-top: 18px;
+            margin-top: 12px;
             display: flex;
             flex-direction: column;
             gap: 8px;
@@ -249,9 +261,40 @@
         #globalsearch button:active {
             background: #1a4e9b;
         }
-        @media (max-width: 800px) {
-            main { padding: 16px 4vw; }
-            #chatbox { height: 180px; }
+        #mindmap3d-container {
+            width: 100%;
+            height: 260px;
+            perspective: 800px;
+            background: #f8fafd;
+            border-radius: var(--radius);
+            margin-top: 8px;
+            overflow: auto;
+            position: relative;
+        }
+        .mindmap-node {
+            position: absolute;
+            min-width: 90px;
+            min-height: 32px;
+            padding: 8px 14px;
+            background: #e9f0fb;
+            border-radius: 16px;
+            box-shadow: 0 2px 8px rgba(45,108,223,0.08);
+            color: #2d6cdf;
+            font-weight: bold;
+            text-align: center;
+            transform-style: preserve-3d;
+            transition: box-shadow 0.2s;
+            border: 2px solid #fff;
+        }
+        .mindmap-link {
+            position: absolute;
+            width: 2px;
+            background: #2d6cdf;
+            transform-origin: top left;
+        }
+        @media (max-width: 1000px) {
+            .container { flex-direction: column; gap: 0; }
+            .left-panel, .right-panel { min-width: unset; width: 100%; }
         }
     </style>
 </head>
@@ -260,39 +303,52 @@
         <h1>Universal AI Document Q&A</h1>
         <div style="font-size:1.1em;opacity:0.85;">Upload, chat, visualize, and explore any document with AI</div>
     </header>
-    <main>
-        <form id="uploadform">
-            <input type="file" id="fileinput" accept=".pdf,.docx,.epub">
-            <button type="submit">Upload</button>
-        </form>
-        <ul id="filelist"></ul>
-        <div id="status"></div>
-        <div id="chatbox"></div>
-        <div id="chat-controls">
-            <input type="text" id="userinput" placeholder="Ask a question or type a command...">
-            <button id="sendbtn">Send</button>
-        </div>
-        <div id="summary"></div>
-        <div id="mindmap"></div>
-        <div id="logpanel"></div>
-        <div id="globalsearch">
-            <div style="display:flex;align-items:center;">
-                <input type="text" id="globalsearchinput" placeholder="Global search across all documents...">
-                <button id="globalsearchbtn">Search All</button>
+    <div class="container">
+        <div class="left-panel">
+            <div id="status"></div>
+            <div id="chatbox"></div>
+            <div id="chat-controls">
+                <input type="text" id="userinput" placeholder="Ask a question or type a command...">
+                <button id="sendbtn">Send</button>
             </div>
-            <div id="globalsearchresults"></div>
         </div>
-    </main>
+        <div class="right-panel">
+            <form id="uploadform">
+                <input type="file" id="fileinput" accept=".pdf,.docx,.epub">
+                <button type="submit">Upload</button>
+            </form>
+            <table id="filetable">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Type</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="filetablebody"></tbody>
+            </table>
+            <div id="summary"></div>
+            <div id="mindmap3d-container"></div>
+            <div id="logpanel"></div>
+            <div id="globalsearch">
+                <div style="display:flex;align-items:center;">
+                    <input type="text" id="globalsearchinput" placeholder="Global search across all documents...">
+                    <button id="globalsearchbtn">Search All</button>
+                </div>
+                <div id="globalsearchresults"></div>
+            </div>
+        </div>
+    </div>
     <script>
         // --- State ---
         let files = [];
         let currentFile = "";
         let chatbox = document.getElementById('chatbox');
-        let filelist = document.getElementById('filelist');
         let status = document.getElementById('status');
         let summaryDiv = document.getElementById('summary');
-        let mindmapDiv = document.getElementById('mindmap');
+        let mindmap3dContainer = document.getElementById('mindmap3d-container');
         let logpanel = document.getElementById('logpanel');
+        let filetablebody = document.getElementById('filetablebody');
 
         // --- Helpers ---
         function setStatus(msg, error=false) {
@@ -312,24 +368,45 @@
         function clearChat() {
             chatbox.innerHTML = "";
         }
-        function renderFileList() {
-            filelist.innerHTML = "";
+        function renderFileTable() {
+            filetablebody.innerHTML = "";
             files.forEach(f => {
-                let li = document.createElement('li');
-                li.textContent = f;
-                if (f === currentFile) li.classList.add('active');
-                li.onclick = () => { selectFile(f); };
-                filelist.appendChild(li);
+                let tr = document.createElement('tr');
+                if (f.name === currentFile) tr.classList.add('selected');
+                let ext = f.name.split('.').pop().toUpperCase();
+                tr.innerHTML = `
+                    <td>${f.name}</td>
+                    <td>${ext}</td>
+                    <td>
+                        <button onclick="selectFile('${f.name}')">Open</button>
+                        <button onclick="removeFile('${f.name}')">Remove</button>
+                    </td>
+                `;
+                filetablebody.appendChild(tr);
             });
         }
-        function selectFile(f) {
-            currentFile = f;
-            renderFileList();
+        function selectFile(name) {
+            currentFile = name;
+            renderFileTable();
             clearChat();
-            setStatus("Selected file: " + f);
+            setStatus("Selected file: " + name);
             fetchSummary();
-            fetchMindmap();
+            fetchMindmap3D();
             fetchLogs();
+        }
+        function removeFile(name) {
+            files = files.filter(f => f.name !== name);
+            saveFiles();
+            renderFileTable();
+            if (currentFile === name) {
+                currentFile = files.length ? files[0].name : "";
+                if (currentFile) selectFile(currentFile);
+                else {
+                    clearChat();
+                    summaryDiv.innerHTML = "";
+                    mindmap3dContainer.innerHTML = "";
+                }
+            }
         }
         function fetchSummary() {
             summaryDiv.textContent = "Loading summary...";
@@ -340,31 +417,46 @@
                 })
                 .catch(() => { summaryDiv.textContent = "Summary unavailable."; });
         }
-        function fetchMindmap() {
-            mindmapDiv.textContent = "Loading mindmap...";
+        function fetchMindmap3D() {
+            mindmap3dContainer.innerHTML = "Loading mindmap...";
             fetch(`/mindmap?file=${encodeURIComponent(currentFile)}`)
                 .then(r => r.json())
                 .then(data => {
-                    mindmapDiv.innerHTML = "<b>Mindmap:</b><br><pre>" + renderMindmap(data, 0) + "</pre>";
+                    mindmap3dContainer.innerHTML = "";
+                    renderMindmap3D(data, mindmap3dContainer, 0, 0, 0, 0, 200, 0);
                 })
-                .catch(() => { mindmapDiv.textContent = "Mindmap unavailable."; });
+                .catch(() => { mindmap3dContainer.textContent = "Mindmap unavailable."; });
         }
-        function renderMindmap(node, depth) {
-            let pad = "  ".repeat(depth);
-            let out = pad + (node.type ? `[${node.type}] ` : "") + node.text + "\n";
-            if (node.children) {
-                for (let c of node.children) out += renderMindmap(c, depth+1);
+        // --- 3D Mindmap Rendering ---
+        function renderMindmap3D(node, container, depth, x, y, z, spread, angle) {
+            let nodeDiv = document.createElement('div');
+            nodeDiv.className = "mindmap-node";
+            nodeDiv.textContent = (node.type ? `[${node.type}] ` : "") + node.text;
+            let nodeX = x + Math.cos(angle) * spread;
+            let nodeY = y + Math.sin(angle) * spread;
+            let nodeZ = z + depth * 30;
+            nodeDiv.style.transform = `translate3d(${nodeX}px,${nodeY}px,${nodeZ}px)`;
+            container.appendChild(nodeDiv);
+
+            if (node.children && node.children.length) {
+                let step = Math.PI * 2 / node.children.length;
+                node.children.forEach((child, i) => {
+                    let childAngle = angle + i * step;
+                    renderMindmap3D(child, container, depth+1, nodeX, nodeY, nodeZ, spread * 0.6, childAngle);
+                    // Draw link
+                    let link = document.createElement('div');
+                    link.className = "mindmap-link";
+                    let dx = Math.cos(childAngle) * spread * 0.6;
+                    let dy = Math.sin(childAngle) * spread * 0.6;
+                    let length = Math.sqrt(dx*dx + dy*dy + 30*30);
+                    link.style.height = length + "px";
+                    link.style.left = (nodeX + 45) + "px";
+                    link.style.top = (nodeY + 16) + "px";
+                    let angleDeg = Math.atan2(dy, dx) * 180 / Math.PI + 90;
+                    link.style.transform = `rotate(${angleDeg}deg)`;
+                    container.appendChild(link);
+                });
             }
-            return out;
-        }
-        function loadFiles() {
-            // Try to load from localStorage
-            let saved = localStorage.getItem("uploadedFiles");
-            if (saved) files = JSON.parse(saved);
-            renderFileList();
-        }
-        function saveFiles() {
-            localStorage.setItem("uploadedFiles", JSON.stringify(files));
         }
         function fetchLogs() {
             fetch('/logs').then(r=>r.json()).then(data=>{
@@ -373,7 +465,15 @@
                 ).join('');
             });
         }
-
+        function loadFiles() {
+            let saved = localStorage.getItem("uploadedFiles");
+            if (saved) files = JSON.parse(saved);
+            else files = [];
+            renderFileTable();
+        }
+        function saveFiles() {
+            localStorage.setItem("uploadedFiles", JSON.stringify(files));
+        }
         // --- Upload Handler with Drag & Drop ---
         const uploadForm = document.getElementById('uploadform');
         uploadForm.addEventListener('dragover', function(e) {
@@ -404,9 +504,10 @@
                 const resp = await fetch("/upload", {method: "POST", body: formData});
                 if (!resp.ok) throw new Error("Upload failed");
                 const data = await resp.json();
-                files = Array.from(new Set([file.name, ...files]));
+                let ext = file.name.split('.').pop().toUpperCase();
+                files = Array.from(new Set([{name: file.name, type: ext}, ...files]));
                 saveFiles();
-                renderFileList();
+                renderFileTable();
                 selectFile(file.name);
                 setStatus("File uploaded: " + file.name);
                 addChat("File uploaded: <b>" + file.name + "</b><br>Summary: " + JSON.stringify(data.summary), "system");
@@ -414,7 +515,6 @@
                 setStatus("Upload failed: " + err.message, true);
             }
         };
-
         // --- Chat Handler ---
         document.getElementById('sendbtn').onclick = async function() {
             const q = document.getElementById('userinput').value.trim();
@@ -438,15 +538,12 @@
                 setStatus("Error: " + err.message, true);
             }
         };
-
-        // --- Keyboard Enter for Chat ---
         document.getElementById('userinput').addEventListener('keydown', function(e) {
             if (e.key === "Enter") {
                 e.preventDefault();
                 document.getElementById('sendbtn').click();
             }
         });
-
         // --- Global Search ---
         document.getElementById('globalsearchbtn').onclick = async function() {
             let q = document.getElementById('globalsearchinput').value.trim();
@@ -461,11 +558,13 @@
             }
             document.getElementById('globalsearchresults').innerHTML = out || "No results.";
         };
-
         // --- Init ---
         loadFiles();
-        if (files.length > 0) selectFile(files[0]);
+        if (files.length > 0) selectFile(files[0].name);
         fetchLogs();
+        // Expose selectFile/removeFile for table buttons
+        window.selectFile = selectFile;
+        window.removeFile = removeFile;
     </script>
 </body>
 </html>
